@@ -15,7 +15,8 @@ client's own speed cap makes further upgrades pointless.
 - **Draught animals:** horses, hell horses, bison, unicorns, brown and black bears, cows,
   bulls, donkeys and mules, configured one by one.
 - **Traits** that actually affect speed, set per animal.
-- **Horseshoes** per animal: metal, quality and Wind of Ages.
+- **Horseshoes** per animal: metal, quality, rarity and speed enchant power (WoA and BotD
+  both count the same).
 - **Rarity and speed runes** on the vehicle.
 - **Next threshold:** how much quality or enchant power is still needed for one more step,
   and whether that step is reachable at all before the client cap at 56.16 km/h.
