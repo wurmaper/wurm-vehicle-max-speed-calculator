@@ -7,7 +7,7 @@ import copy
 import os
 import sys
 
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.1.0"
 
 # Where the exe or the script actually lives. The config has to be read and written
 # next to it, not in whatever directory the program happened to be launched from.

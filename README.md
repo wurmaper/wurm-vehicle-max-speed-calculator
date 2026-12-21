@@ -38,6 +38,17 @@ client's own speed cap makes further upgrades pointless.
 Windows SmartScreen warns about an unknown publisher the first time, because the `.exe`
 is not code-signed: **More info → Run anyway**.
 
+## Updating
+
+Double-click `Update.exe`. It asks GitHub whether a newer release exists and, if so,
+downloads it and replaces the files in the folder. Your settings in
+`calculator_config.json` are kept, and nothing in the folder is ever deleted, so
+anything else you keep next to the calculator survives too. Close the calculator
+before updating; the updater says so if you forget.
+
+`Update.exe` is the only part that touches the internet, and only while it runs. The
+calculator itself never connects to anything.
+
 ## Running from source
 
 The `.exe` is only a convenience wrapper. The calculator is a plain Python program with
@@ -51,6 +62,9 @@ cd source_code
 python vehicle_calculator.py
 ```
 
+The updater is Windows-only, since it replaces `.exe` files; from source you just pull
+the repository instead.
+
 ## Building the .exe yourself
 
 ```
@@ -59,8 +73,10 @@ cd source_code
 python build_exe.py
 ```
 
-The finished distribution lands in [release/](release). Drop an `icon.ico` into
-`source_code/` and the build will use it.
+That produces both executables — the calculator and `Update.exe` — and writes the
+finished distribution to [release/](release), together with the `version.txt` the
+updater compares against the latest release tag. Drop an `icon.ico` into `source_code/`
+and the build will use it for both.
 
 ## Licence
 
