@@ -27,3 +27,6 @@ debug_*.py
 
 # PyInstaller
 *.spec
+
+# Built executables never belong in source_code/ (release/ is where they go)
+source_code/*.exe
