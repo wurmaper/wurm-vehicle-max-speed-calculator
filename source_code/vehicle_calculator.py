@@ -7,7 +7,7 @@ import copy
 import os
 import sys
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 
 # Where the exe or the script actually lives. The config has to be read and written
 # next to it, not in whatever directory the program happened to be launched from.
@@ -292,7 +292,7 @@ class AnimalFrame(ttk.LabelFrame):
         shoes_frame.grid(row=2, column=1, columnspan=3, sticky=tk.W)
         
         # QL is shown in game to two decimals; enchant power only ever as a whole number.
-        headers = ["QL (alt = 4 dec.)", "WoA (whole)", "Rarity"]  # rarity shown by name, see RARITY_NAMES
+        headers = ["QL (alt = 4 dec.)", "WoA / BotD", "Rarity"]  # rarity shown by name, see RARITY_NAMES
         self.shoe_widgets = []          # everything that must grey out for a non-shoe animal
         self.shoes_label = shoes_label
         for i, h in enumerate(headers):
@@ -857,10 +857,10 @@ class CalculatorApp(tk.Tk):
                                 
                                 if current_sum + points_needed_total <= max_possible_sum:
                                     # Show how many points TOTAL to add
-                                    self.threshold_var.set(f"to next step add {points_needed_total:.0f} QL/woa total")
+                                    self.threshold_var.set(f"to next step add {points_needed_total:.0f} QL/enchant total")
                                 else:
                                     # Not achievable with shoes alone
-                                    self.threshold_var.set(f"to next step requires better rune/rarity/animals (need {points_needed_total:.0f} QL/woa, max {max_possible_sum - current_sum:.0f})")
+                                    self.threshold_var.set(f"to next step requires better rune/rarity/animals (need {points_needed_total:.0f} QL/enchant, max {max_possible_sum - current_sum:.0f})")
                             else:
                                 self.threshold_var.set("")
                         else:

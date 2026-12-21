@@ -1,6 +1,6 @@
 [project]
 name = "wurm-max-speed-calculator"
-version = "1.0.0"
+version = "1.0.1"
 description = "Max speed calculator for hitched vehicles in the sandbox game Wurm Online."
 requires-python = ">=3.7"
 dependencies = []

@@ -1,4 +1,4 @@
-Wurm Max Speed Calculator 1.0.0
+Wurm Max Speed Calculator 1.0.1
 ===============================
 
 Works out the top speed of a hitched vehicle in Wurm Online: cart, wagon,
