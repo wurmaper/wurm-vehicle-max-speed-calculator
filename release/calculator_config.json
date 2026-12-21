@@ -1,0 +1,23 @@
+{
+    "animal_strength": {
+        "Horse": 25.0,
+        "Bison": 25.0,
+        "Hell Horse": 35.0,
+        "Unicorn": 30.0,
+        "Brown Bear": 30.0,
+        "Black Bear": 26.0,
+        "Cow": 20.0,
+        "Bull": 25.0,
+        "Donkey": 25.0,
+        "Mule": 30.0
+    },
+    "trait_bonuses": {
+        "color": 0.025,
+        "stronger": 0.2,
+        "nimble": 0.0,
+        "strong_legs_new": 0.15,
+        "strong_body": 0.15,
+        "carry_more": 0.25,
+        "easy_on_gear": 0.0
+    }
+}
