@@ -22,6 +22,12 @@ client's own speed cap makes further upgrades pointless.
 - **Settings tab:** animal strengths and trait bonuses are editable and saved to
   `calculator_config.json`, so you can correct them yourself if the game changes.
 
+## Planned
+
+- **Slopes.** Speed going uphill and downhill, which the current version ignores: it
+  reports top speed on flat ground.
+- **Under load.** How much a loaded vehicle slows down as the cargo fills up.
+
 ## How to use
 
 1. Download the latest [Release](../../releases) and unzip it.
