@@ -25,7 +25,7 @@ client's own speed cap makes further upgrades pointless.
 ## Planned
 
 - **Uphill slopes.** How much climbing slows a vehicle down. The current version reports
-  top speed on flat ground, which is also the ceiling - going downhill is no faster.
+  top speed on flat ground.
 - **Under load.** How much a loaded vehicle slows down as the cargo fills up.
 
 ## How to use
