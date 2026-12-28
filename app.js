@@ -369,7 +369,7 @@
     renderSaved();
     openLink();
     $('copy').addEventListener('click', copyLink);
-    $('more').addEventListener('click', function () { store(function (list) { list.push(null, null, null); }); });
+    $('more').addEventListener('click', function () { store(function (list) { list.push(null); }); });
     window.addEventListener('hashchange', openLink);
     window.addEventListener('storage', function (e) { if (e.key === Setups.STORAGE_KEY || e.key === null) { renderSaved(); } });
 })();
