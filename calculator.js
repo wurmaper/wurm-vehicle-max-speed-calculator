@@ -42,7 +42,7 @@ var Calculator = (function () {
     var TRAITS = [
         { key: 'color', name: 'Ebony black / Molten', bonus: 0.025, note: 'colour' },
         { key: 'stronger', name: 'Stronger than normal', bonus: 0.2, rare: true, note: 'rare trait' },
-        { key: 'nimble', name: 'More nimble', bonus: 0, rare: true, note: 'rare; slope limit 40 → 43 if every animal has it' },
+        { key: 'nimble', name: 'More nimble', bonus: 0, rare: true, extra: 'slope limit 40 → 43 if all have it', note: 'rare; slope limit 40 → 43 if every animal has it' },
         { key: 'strong_legs_new', name: 'Strong legs', bonus: 0.15 },
         { key: 'strong_body', name: 'Strong body', bonus: 0.15 },
         { key: 'carry_more', name: 'Carry more', bonus: 0.25, note: 'the strongest Draft trait' },

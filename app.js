@@ -56,6 +56,7 @@
             var notes = [];
             if (t.rare) { notes.push('rare'); }
             if (t.bonus === 0) { notes.push('no effect on max speed'); label.className = 'dead'; }
+            if (t.extra) { notes.push(t.extra); }
             if (notes.length) { label.append(' ', el('small', { textContent: '(' + notes.join(', ') + ')' })); }
             return label;
         }));
