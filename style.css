@@ -1,0 +1,69 @@
+:root {
+    color-scheme: light dark;
+    --bg: #f4f5f3; --panel: #fff; --text: #20251f; --muted: #5d665b; --line: #cfd5cc; --accent: #2f6b3a;
+}
+@media (prefers-color-scheme: dark) {
+    :root { --bg: #171a17; --panel: #20241f; --text: #e6eae3; --muted: #a0a99c; --line: #3a4138; --accent: #8fd09b; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
+main { max-width: 1060px; margin: 0 auto; padding: 20px 16px 32px; }
+h1 { font-size: 26px; margin: 0; }
+h2 { font-size: 16px; margin: 0 0 10px; }
+header p, .hint, #details, footer { color: var(--muted); }
+header p { margin: 4px 0 18px; }
+.panel, fieldset { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; }
+.top { display: grid; grid-template-columns: minmax(250px, 1fr) 2fr; gap: 14px; margin-bottom: 20px; }
+.top label { display: block; margin-bottom: 8px; }
+.top select { display: block; width: 100%; margin-top: 2px; }
+select, input[type=text] {
+    font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 5px 7px; min-width: 0;
+}
+button {
+    font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px; cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input[type=checkbox] { accent-color: var(--accent); }
+.result p { margin: 0 0 8px; }
+#speed { font-size: 34px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+#speed small { display: block; font-size: 16px; font-weight: 400; }
+#next { color: var(--accent); }
+.result { display: flex; flex-direction: column; align-items: flex-start; }
+#copy { margin-top: auto; }
+.setups { margin-bottom: 20px; }
+#saved { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.saved { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; display: grid; gap: 8px; align-content: space-between; }
+.saved.empty { color: var(--muted); border-style: dashed; justify-items: start; }
+.saved.empty button { color: var(--text); }
+.saved.current { border-color: var(--accent); }
+.saved input { width: 100%; border-color: transparent; background: none; padding: 3px 5px; margin-left: -6px; font-weight: 600; text-overflow: ellipsis; }
+.saved input:hover, .saved input:focus { border-color: var(--line); background: var(--bg); }
+.saved strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.saved div { display: flex; flex-wrap: wrap; gap: 6px; }
+#more { margin-top: 12px; }
+.setups .hint { margin: 10px 0 0; }
+#animals { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+fieldset { margin: 0; min-width: 0; }
+fieldset.off > :not(legend) { opacity: .45; }
+legend { font-weight: 600; padding: 0 6px; }
+.traits { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 3px 10px; margin: 10px 0; }
+.traits label { white-space: nowrap; }
+.traits .dead { grid-column: 1 / -1; white-space: normal; padding-left: 24px; text-indent: -24px; }
+.traits small { color: var(--muted); }
+.shoes { width: 100%; border-collapse: collapse; }
+.shoes th { text-align: left; font-weight: 400; font-size: 13px; color: var(--muted); }
+.shoes th, .shoes td { padding: 2px 6px 2px 0; }
+.shoes input, .shoes select { width: 100%; }
+.shoes.off { opacity: .45; }
+details { margin: 20px 0; }
+summary { cursor: pointer; font-weight: 600; }
+#formulas { overflow-x: auto; }
+#formulas h3 { font-size: 15px; margin: 18px 0 6px; }
+#formulas pre { margin: 0; white-space: pre-wrap; font: 13px/1.5 Consolas, monospace; }
+#formulas table { border-collapse: collapse; }
+#formulas th, #formulas td { text-align: left; padding: 3px 16px 3px 0; border-bottom: 1px solid var(--line); }
+footer { display: flex; gap: 16px; flex-wrap: wrap; }
+a { color: var(--accent); }
+@media (max-width: 760px) { .top, #animals, #saved { grid-template-columns: 1fr; } }
