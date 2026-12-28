@@ -102,12 +102,12 @@ var Calculator = (function () {
     }
 
     // Points of QL or enchant, spread over the shoes, that are missing to the next step.
-    function nextStep(vehicle, animals, result) {
+    function nextStep(vehicle, animals, result, rune) {
         var shod = animals.filter(function (a) { return byName(ANIMALS, a.name).shoes; });
         if (!shod.length) { return null; }
         var perPoint = 0, current = 0;
         shod.forEach(function (a) {
-            perPoint += byName(ANIMALS, a.name).strength / (vehicle.max * 10) * (1 / 2000) * 10 * vehicle.base;
+            perPoint += byName(ANIMALS, a.name).strength / (vehicle.max * 10) * (1 / 2000) * 10 * vehicle.base * (1 + rune);
             a.shoes.forEach(function (s) { current += s.ql + s.enchant; });
         });
         return {

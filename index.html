@@ -11,15 +11,15 @@
 <main>
     <header>
         <h1>Wurm Max Speed Calculator</h1>
-        <p>Top speed of a hitched vehicle in Wurm Online, on flat ground with well fed, healthy animals.</p>
+        <p>Top speed of a hitched vehicle in Wurm Online, on flat ground or downhill, with well fed, healthy animals.</p>
     </header>
     <noscript><p>This calculator needs JavaScript.</p></noscript>
     <div class="top">
         <section class="panel" aria-label="Vehicle">
             <h2>Vehicle</h2>
-            <label>Type <select id="vehicle"></select></label>
-            <label>Rarity <select id="rarity"></select></label>
-            <label>Rune (vehicle speed) <select id="rune"></select></label>
+            <label>Type <select id="vehicle" autocomplete="off"></select></label>
+            <label>Rarity <select id="rarity" autocomplete="off"></select></label>
+            <label>Rune (vehicle speed) <select id="rune" autocomplete="off"></select></label>
         </section>
         <section class="panel result" aria-live="polite" aria-label="Result">
             <h2>Result</h2>
@@ -42,7 +42,7 @@
         <span>AGPL-3.0</span>
     </footer>
 </main>
-<script src="calculator.js?v=4"></script>
-<script src="app.js?v=3"></script>
+<script src="calculator.js?v=5"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

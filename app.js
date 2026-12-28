@@ -110,6 +110,25 @@
 
     // ---- Result ----
 
+    // Everything besides horseshoe QL and enchant that is not at its best yet.
+    function improvements(vehicle, animals) {
+        var shod = animals.filter(function (a) { return C.byName(C.ANIMALS, a.name).shoes; });
+        var strongest = Math.max.apply(null, C.ANIMALS.filter(function (a) { return a.shoes; }).map(function (a) { return a.strength; }));
+        return [
+            [+$('rune').value < C.RUNES.length - 1, 'a better rune'],
+            [+$('rarity').value < C.RARITIES.length - 1, 'a rarer vehicle'],
+            [shod.some(function (a) {
+                return a.shoes.length < 4 || a.shoes.some(function (s) { return s.rarity < C.RARITIES.length - 1; });
+            }), 'rarer horseshoes'],
+            [animals.length < vehicle.max, 'more animals'],
+            [shod.length < animals.length, 'animals that can wear horseshoes'],
+            [shod.some(function (a) { return C.byName(C.ANIMALS, a.name).strength < strongest; }), 'stronger animals'],
+            [animals.some(function (a) {
+                return C.TRAITS.some(function (t) { return t.bonus > 0 && !a.traits[t.key]; });
+            }), 'more traits']
+        ].filter(function (x) { return x[0]; }).map(function (x) { return x[1]; });
+    }
+
     function update() {
         var vehicle = C.VEHICLES[$('vehicle').value];
         slots.forEach(function (s, i) { refreshSlot(s, i < vehicle.max); });
@@ -145,12 +164,15 @@
         if (low.steps >= C.CLIENT_MAX_STEPS) {
             text = 'Maximum speed: the client allows no more than ' + (C.CLIENT_MAX_STEPS * C.KMH_PER_STEP).toFixed(2) + ' km/h.';
         } else {
-            var next = C.nextStep(vehicle, animals, low);
+            var next = C.nextStep(vehicle, animals, low, C.RUNES[$('rune').value][1]);
+            var points = next && Math.ceil(next.points - 1e-9);
             if (next && next.points <= next.room) {
-                text = 'Next step: add ' + next.points.toFixed(0) + ' points of QL or enchant in total, over all shoes.';
+                text = 'Next step: add ' + points + ' points of QL or enchant in total, over all shoes.';
             } else if (next) {
-                text = 'Next step needs a better rune, rarity or animals: horseshoes would have to gain ' +
-                    next.points.toFixed(0) + ' points, and only ' + next.room.toFixed(0) + ' are left.';
+                var better = improvements(vehicle, animals);
+                text = better.length ? 'Next step: QL and enchant alone are not enough (' + points + ' more points needed, ' +
+                    Math.floor(next.room) + ' left to gain). What can still help: ' + better.join(', ') + '.'
+                    : 'Top speed for this vehicle: nothing left to improve would give another step.';
             }
         }
         $('next').textContent = text;
@@ -195,6 +217,7 @@
 
     [['vehicle', names(C.VEHICLES)], ['rarity', C.RARITIES], ['rune', C.RUNES.map(function (r) { return r[0]; })]].forEach(function (f) {
         $(f[0]).append.apply($(f[0]), Array.from(select(f[1]).children));
+        $(f[0]).value = 0;      // moving the options over leaves the last one selected
     });
     var slots = [0, 1, 2, 3].map(createSlot);
     slots.forEach(function (s) { $('animals').append(s.box); });
