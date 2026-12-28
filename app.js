@@ -222,7 +222,7 @@
     function button(text, onclick) { return el('button', { type: 'button', textContent: text, onclick: onclick }); }
 
     function store(edit) {
-        if (!Setups.change(edit)) { alert('This browser does not let the page save anything. Use "Copy link" instead.'); }
+        if (!Setups.change(edit)) { alert('This browser does not let the page save anything. Use "Share my setup" instead.'); }
         renderSaved();
     }
 
@@ -288,8 +288,8 @@
     function copyLink() {
         var link = location.href.split('#')[0] + '#' + currentText();
         function done() {
-            $('copy').textContent = 'Link copied';
-            setTimeout(function () { $('copy').textContent = 'Copy link to this setup'; }, 2000);
+            $('copy').textContent = 'Link copied!';
+            setTimeout(function () { $('copy').textContent = 'Share my setup'; }, 2000);
         }
         function byHand() { prompt('Copy this link:', link); }
         if (navigator.clipboard) { navigator.clipboard.writeText(link).then(done, byHand); } else { byHand(); }
