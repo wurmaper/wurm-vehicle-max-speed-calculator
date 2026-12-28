@@ -2,10 +2,11 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from dataclasses import dataclass
 from typing import List, Optional
+import math
 import os
 import sys
 
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.2.1"
 
 # A windowed build has no console attached: sys.stdout and sys.stderr are None there,
 # and the first print() would take the whole program down with an AttributeError.
@@ -225,6 +226,49 @@ def can_wear_shoes(animal_name: str) -> bool:
     return any(n in (animal_name or "") for n in SHOE_WEARERS)
 
 
+def improvements(vehicle, creatures, rarity, rune_bonus) -> List[str]:
+    """Everything besides horseshoe QL and enchant that is not at its best yet."""
+    best = len(RARITY_NAMES) - 1
+    shod = [c for c in creatures if can_wear_shoes(c.name)]
+    strongest = max(s for name, s in ANIMAL_STRENGTH.items() if can_wear_shoes(name))
+    options = [
+        (rune_bonus < 0.10, "a better rune"),
+        (rarity < best, "a rarer vehicle"),
+        (any(len(c.shoes) < 4 or any(s.rarity < best for s in c.shoes) for c in shod), "rarer horseshoes"),
+        (len(creatures) < vehicle.max_animals, "more animals"),
+        (len(shod) < len(creatures), "animals that can wear horseshoes"),
+        (any(c.strength < strongest for c in shod), "stronger animals"),
+        (any(bonus > 0 and not getattr(c, "trait_" + key)
+             for c in creatures for key, bonus in TRAIT_BONUSES.items()), "more traits"),
+    ]
+    return [text for missing, text in options if missing]
+
+
+def next_step_hint(vehicle, creatures, rarity, rune_bonus, raw_speed, steps) -> str:
+    """What it takes to gain one more step. The online version uses the same wording."""
+    if len(creatures) < vehicle.min_animals:
+        n = vehicle.min_animals
+        return f"This vehicle needs at least {n} animal{'' if n == 1 else 's'}."
+    if steps >= CLIENT_MAX_STEPS:
+        return f"Maximum speed: the client allows no more than {CLIENT_MAX_STEPS * 0.72:.2f} km/h."
+    shod = [c for c in creatures if can_wear_shoes(c.name)]
+    if not shod:
+        return ""
+    # One point of QL or enchant on one shoe, averaged over the animals that wear shoes.
+    per_point = sum(c.strength / (vehicle.max_animals * 10) * (1 / 2000) * 10 * vehicle.base_speed * (1 + rune_bonus)
+                    for c in shod) / len(shod)
+    needed = (steps + 1 - raw_speed) / per_point
+    room = len(shod) * 4 * (MAX_QL + MAX_WOA) - sum(s.ql + s.woa for c in shod for s in c.shoes)
+    points = math.ceil(needed - 1e-9)
+    if needed <= room:
+        return f"Next step: add {points} points of QL or enchant in total, over all shoes."
+    better = improvements(vehicle, creatures, rarity, rune_bonus)
+    if better:
+        return (f"Next step: QL and enchant alone are not enough ({points} more points needed, "
+                f"{math.floor(room)} left to gain). What can still help: {', '.join(better)}.")
+    return "Top speed for this vehicle: nothing left to improve would give another step."
+
+
 def format_ql(value: float) -> str:
     """Show QL the way the game does: two decimals normally, up to four if you have them.
     Holding Alt over an item in game reveals QL to four decimals; the usual two-decimal
@@ -412,7 +456,8 @@ class AnimalFrame(ttk.LabelFrame):
         for key, cb in widgets.items():
             is_dead = TRAIT_BONUSES[key] == 0.0
             cb.configure(text=self.trait_base_labels[key]
-                         + (" - no effect on max speed" if is_dead else ""))
+                         + (" - no effect on max speed" if is_dead else "")
+                         + (", slope limit 40 -> 43 if all have it" if key == "nimble" else ""))
             if is_dead:
                 self.traits[key].set(False)
             # a slot the vehicle cannot hitch stays disabled regardless
@@ -571,6 +616,7 @@ class CalculatorApp(tk.Tk):
         self.threshold_var = tk.StringVar(value="")
         self.threshold_label = ttk.Label(res_group, textvariable=self.threshold_var, font=("Arial", 8), foreground="blue")
         self.threshold_label.pack()
+        res_group.bind("<Configure>", lambda e: self.threshold_label.configure(wraplength=max(200, e.width - 20)))
 
         # --- Bottom Section: Animals Grid ---
         animals_group = ttk.LabelFrame(parent, text="Draft Animals", padding="5")
@@ -712,64 +758,9 @@ Each horseshoe = max(10, QL) / 2000 + WoA or BotD / 2000 + rarity x 0.03""")
                         f"Raw: {raw_speed:.2f} | Steps: {steps}{cap} | Animals: {active_count}/{max_animals}"
                     )
 
-                # Calculate next threshold
-                if steps < CLIENT_MAX_STEPS:
-                    next_step = steps + 1
-                    raw_needed = next_step
-                    raw_deficit = raw_needed - raw_speed
-                    
-                    if raw_deficit > 0:
-                        # Find animals that CAN wear shoes (Horse/Hell Horse/Unicorn/Donkey/Mule)
-                        animals_that_can_wear_shoes = [c for c in creatures if can_wear_shoes(c.name)]
-                        
-                        if len(animals_that_can_wear_shoes) > 0:
-                            # Calculate contribution per QL/WoA point PER SHOE
-                            # Adding 1 point of QL/WoA to ONE shoe = 1/2000 to mount_speed_mod for that animal
-                            # Formula: (animal.strength / (max_animals * 10)) * (1.0/2000.0) * 10.0 * vehicle.base_speed
-                            
-                            # We want to know: how many TOTAL points to add across ALL shoes of ALL animals
-                            # So we calculate contribution per 1 point on 1 shoe, then divide deficit by that
-                            
-                            # Average contribution per point per shoe (we'll distribute evenly)
-                            total_contribution_per_point_per_shoe = 0
-                            for animal in animals_that_can_wear_shoes:
-                                # One point on one shoe of this animal contributes:
-                                contribution = (animal.strength / (max_animals * 10)) * (1.0/2000.0) * 10.0 * vehicle.base_speed
-                                total_contribution_per_point_per_shoe += contribution
-                            
-                            # Average per shoe (assuming we distribute points evenly)
-                            avg_contribution_per_shoe = total_contribution_per_point_per_shoe / len(animals_that_can_wear_shoes)
-                            
-                            if avg_contribution_per_shoe > 0:
-                                # How many total points needed across all shoes
-                                points_needed_total = raw_deficit / avg_contribution_per_shoe
-                                
-                                # Check if achievable with shoes alone
-                                # Calculate current QL+WoA sum and max possible
-                                current_sum = 0
-                                for animal in animals_that_can_wear_shoes:
-                                    if animal.shoes:
-                                        for shoe in animal.shoes:
-                                            current_sum += shoe.ql + shoe.woa
-                                
-                                # Max: each animal has 4 shoes, each can be 100 QL + 110 WoA = 210
-                                max_possible_sum = len(animals_that_can_wear_shoes) * 4 * 210
-                                
-                                if current_sum + points_needed_total <= max_possible_sum:
-                                    # Show how many points TOTAL to add
-                                    self.threshold_var.set(f"to next step add {points_needed_total:.0f} QL/enchant total")
-                                else:
-                                    # Not achievable with shoes alone
-                                    self.threshold_var.set(f"to next step requires better rune/rarity/animals (need {points_needed_total:.0f} QL/enchant, max {max_possible_sum - current_sum:.0f})")
-                            else:
-                                self.threshold_var.set("")
-                        else:
-                            # Animals can't wear shoes (Bison/Cow/Bear) - don't show anything
-                            self.threshold_var.set("")
-                    else:
-                        self.threshold_var.set("")
-                else:
-                    self.threshold_var.set(f"Max speed ({CLIENT_MAX_STEPS} steps = 56.16 km/h, client limit)")
+                self.threshold_var.set(
+                    next_step_hint(vehicle, creatures, rarity, rune_bonus, raw_speed, steps)
+                )
             else:
                  self.result_var.set("Error")
                  self.details_var.set("Invalid Vehicle")
