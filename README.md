@@ -3,7 +3,7 @@
 This branch holds the web page published at
 https://wurmaper.github.io/wurm-vehicle-max-speed-calculator/
 
-- `calculator.js` - the formula, ported from `source_code/vehicle_calculator.py` 1.1.0
+- `calculator.js` - the formula, ported from `source_code/vehicle_calculator.py` 1.2.0
 - `app.js`, `index.html`, `style.css` - the page
 
 No build step and no dependencies: open `index.html` in a browser to run it locally.

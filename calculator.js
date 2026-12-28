@@ -1,5 +1,5 @@
 /*
- * Wurm Max Speed Calculator - the formula, ported from vehicle_calculator.py 1.1.0.
+ * Wurm Max Speed Calculator - the formula, ported from vehicle_calculator.py 1.2.0.
  * Keep the order of operations the same as there: a result sitting exactly on a step
  * boundary depends on it.
  *
@@ -27,6 +27,8 @@ var Calculator = (function () {
         { name: 'Horse', strength: 25, shoes: true },
         { name: 'Bison', strength: 25, note: 'extra bonus on wagons' },
         { name: 'Hell Horse', strength: 35, shoes: true },
+        { name: 'Troll', strength: 40, note: 'to verify: value from WU' },
+        { name: 'Crocodile', strength: 35, note: 'to verify: value from WU' },
         { name: 'Unicorn', strength: 30, shoes: true, note: 'gold, silver, electrum or empyrean shoes only' },
         { name: 'Brown Bear', strength: 30 },
         { name: 'Black Bear', strength: 26 },
