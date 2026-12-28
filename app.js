@@ -47,10 +47,16 @@
         slot.type = select(names(C.ANIMALS));
         slot.type.setAttribute('aria-label', 'Animal ' + (index + 1) + ' type');
 
-        var traits = el('div', { className: 'traits' }, C.TRAITS.map(function (t) {
+        // Traits without effect go last, each on a row of its own.
+        var live = C.TRAITS.filter(function (t) { return t.bonus !== 0; });
+        var dead = C.TRAITS.filter(function (t) { return t.bonus === 0; });
+        var traits = el('div', { className: 'traits' }, live.concat(dead).map(function (t) {
             var box = slot.traits[t.key] = el('input', { type: 'checkbox', disabled: t.bonus === 0 });
             var label = el('label', {}, [box, ' ' + t.name]);
-            if (t.bonus === 0) { label.append(' ', el('small', { textContent: '(no effect)' })); }
+            var notes = [];
+            if (t.rare) { notes.push('rare'); }
+            if (t.bonus === 0) { notes.push('no effect on max speed'); label.className = 'dead'; }
+            if (notes.length) { label.append(' ', el('small', { textContent: '(' + notes.join(', ') + ')' })); }
             return label;
         }));
 

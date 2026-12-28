@@ -30,8 +30,9 @@ input[type=checkbox] { accent-color: var(--accent); }
 fieldset { margin: 0; min-width: 0; }
 fieldset.off > :not(legend) { opacity: .45; }
 legend { font-weight: 600; padding: 0 6px; }
-.traits { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 3px 10px; margin: 10px 0; }
+.traits { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 3px 10px; margin: 10px 0; }
 .traits label { white-space: nowrap; }
+.traits .dead { grid-column: 1 / -1; }
 .traits small { color: var(--muted); }
 .shoes { width: 100%; border-collapse: collapse; }
 .shoes th { text-align: left; font-weight: 400; font-size: 13px; color: var(--muted); }
