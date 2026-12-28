@@ -24,6 +24,9 @@ client's own speed cap makes further upgrades pointless.
 - **Rarity and speed runes** on the vehicle.
 - **Next threshold:** how much quality or enchant power is still needed for one more step,
   and whether that step is reachable at all before the client cap at 56.16 km/h.
+- **Share my setup:** copies a link that opens your exact setup in the online version.
+  **Open link** loads such a link into the program. Making a link sends nothing anywhere:
+  the whole setup is written in the link itself.
 - **Formulas tab:** the formulas behind the result, with every vehicle, animal and trait
   value the calculator uses.
 

@@ -1,5 +1,5 @@
-Wurm Max Speed Calculator 1.1.0
-===============================
+Wurm Max Speed Calculator
+=========================
 
 Works out the top speed of a hitched vehicle in Wurm Online: cart, wagon,
 chariot and the rest, with the animals, their traits, horseshoes, runes and
@@ -12,6 +12,11 @@ HOW TO RUN
 
     Windows SmartScreen may warn about an unknown publisher the first time,
     because the .exe is not code-signed. "More info" -> "Run anyway".
+
+SHARING A SETUP
+    "Share my setup" copies a link that opens your exact setup in the online
+    version. "Open link" loads such a link into this program. The setup is
+    written in the link itself; the program sends nothing anywhere.
 
 UPDATING
     Double-click Update.exe. It asks GitHub whether a newer release exists

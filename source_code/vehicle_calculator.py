@@ -1,12 +1,14 @@
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, simpledialog
 from dataclasses import dataclass
 from typing import List, Optional
 import math
 import os
+import re
 import sys
+from urllib.parse import unquote
 
-APP_VERSION = "1.2.1"
+APP_VERSION = "1.3.0"
 
 # A windowed build has no console attached: sys.stdout and sys.stderr are None there,
 # and the first print() would take the whole program down with an AttributeError.
@@ -297,6 +299,67 @@ def parse_woa(text) -> int:
         return 0
 
 
+# --- Links ---
+#
+# The same links as the online version, see setups.js on the gh-pages branch:
+#   1~wagon_3_2~hellhorse_csm_98-104-2x4~bison_0
+#   version ~ vehicle_rarity_rune ~ animal_traits_shoe_shoe...   "x4" = four the same in a row
+# People keep these links, so the ids below must never change; new ones can be added.
+
+ONLINE_URL = "https://wurmaper.github.io/wurm-vehicle-max-speed-calculator/"
+VEHICLE_IDS = {"cart": "Large Cart", "wagon": "Wagon", "transporter": "Ship/Creature Transporter",
+               "chariot": "Sturdy Chariot"}
+TRAIT_IDS = {"c": "color", "s": "stronger", "l": "strong_legs_new", "b": "strong_body", "m": "carry_more"}
+ANIMAL_IDS = {re.sub("[^a-z]", "", name.lower()): name for name in ANIMALS}
+RUNE_NAMES = ("None", "5%", "7.5%", "10%")
+
+
+def encode_setup(vehicle_name: str, rarity: int, rune: int, creatures) -> str:
+    """rarity and rune are positions in RARITY_NAMES and RUNE_NAMES."""
+    vehicle_id = next(i for i, name in VEHICLE_IDS.items() if name == vehicle_name)
+    parts = ["1", f"{vehicle_id}_{rarity}_{rune}"]
+    for c in creatures:
+        animal_id = next(i for i, name in ANIMAL_IDS.items() if name == c.name)
+        fields = [animal_id, "".join(i for i, key in TRAIT_IDS.items() if getattr(c, "trait_" + key)) or "0"]
+        shoes = []      # [text, how many in a row]
+        for s in c.shoes if can_wear_shoes(c.name) else []:
+            text = f"{format_ql(s.ql).rstrip('0').rstrip('.')}-{int(s.woa)}-{s.rarity}"
+            if shoes and shoes[-1][0] == text:
+                shoes[-1][1] += 1
+            else:
+                shoes.append([text, 1])
+        parts.append("_".join(fields + [text + (f"x{n}" if n > 1 else "") for text, n in shoes]))
+    return "~".join(parts)
+
+
+def decode_setup(link: str):
+    """(vehicle name, rarity, rune, creatures) from a link, or None if it does not hold a valid setup."""
+    parts = unquote(link.strip().rpartition("#")[2]).split("~")
+    head = re.fullmatch(r"([a-z]+)_([0-3])_([0-3])", parts[1]) if len(parts) > 1 else None
+    if parts[0] != "1" or not head or head[1] not in VEHICLE_IDS:
+        return None
+    creatures = []
+    for part in parts[2:]:
+        animal_id, *fields = part.split("_")
+        if animal_id not in ANIMAL_IDS or not fields or not re.fullmatch("0|[cslbm]+", fields[0]):
+            return None
+        name = ANIMAL_IDS[animal_id]
+        shoes = []
+        for field in fields[1:]:
+            m = re.fullmatch(r"([0-9]{1,3}(?:\.[0-9]{1,4})?)-([0-9]{1,3})-([0-3])(?:x([2-4]))?", field)
+            if not m:
+                return None
+            shoes += [ShoeConfig(parse_ql(m[1]), float(parse_woa(m[2])), int(m[3])) for _ in range(int(m[4] or 1))]
+        if len(shoes) > (4 if can_wear_shoes(name) else 0):
+            return None
+        creatures.append(CreatureConfig(name=name, strength=ANIMAL_STRENGTH[name], shoes=shoes,
+                                        **{"trait_" + TRAIT_IDS[i]: True for i in fields[0] if i != "0"}))
+    vehicle_name = VEHICLE_IDS[head[1]]
+    if len(creatures) > SpeedCalculator().vehicles[vehicle_name].max_animals:
+        return None
+    return vehicle_name, int(head[2]), int(head[3]), creatures
+
+
 # --- GUI ---
 
 class AnimalFrame(ttk.LabelFrame):
@@ -502,6 +565,21 @@ class AnimalFrame(ttk.LabelFrame):
         if hasattr(self.app, 'update_result'):
             self.app.update_result()
 
+    def set_config(self, creature: Optional[CreatureConfig]):
+        """The opposite of get_config(); None empties the slot."""
+        self.enabled_var.set(creature is not None)
+        self.type_var.set(creature.name if creature else "Horse")
+        self.strength_var.set(ANIMAL_STRENGTH[self.type_var.get()])
+        for key, var in self.traits.items():
+            var.set(bool(creature and getattr(creature, "trait_" + key)))
+        shoes = creature.shoes if creature else []
+        for i, (ql, woa, rar) in enumerate(self.shoes_vars):
+            shoe = shoes[i] if i < len(shoes) else ShoeConfig()
+            ql.set(format_ql(shoe.ql))
+            woa.set(str(int(shoe.woa)))
+            rar.set(RARITY_NAMES[shoe.rarity])
+        self.apply_shoe_state()
+
     def get_config(self) -> CreatureConfig:
         if not self.enabled_var.get():
             return None
@@ -536,8 +614,11 @@ class CalculatorApp(tk.Tk):
         self.animal_frames = []
         
         self.setup_gui()
-        self.update_result()
+        # Both texts under the result can take two lines, so make room for that up front.
+        self.details_var.set("\n")
+        self.threshold_var.set("\n")
         self.fit_to_contents()
+        self.update_result()
 
     def fit_to_contents(self):
         """Size the window to whatever the widgets actually need.
@@ -597,7 +678,7 @@ class CalculatorApp(tk.Tk):
         ttk.Label(veh_group, text="Rune:").grid(row=2, column=0, sticky=tk.W)
         self.rune_var = tk.StringVar(value="None")
         rune_combo = ttk.Combobox(veh_group, textvariable=self.rune_var,
-                                  values=["None", "5%", "7.5%", "10%"], state="readonly", width=10)
+                                  values=RUNE_NAMES, state="readonly", width=10)
         rune_combo.grid(row=2, column=1, padx=5, sticky=tk.W)
         rune_combo.bind("<<ComboboxSelected>>", self.update_result)
 
@@ -616,7 +697,12 @@ class CalculatorApp(tk.Tk):
         self.threshold_var = tk.StringVar(value="")
         self.threshold_label = ttk.Label(res_group, textvariable=self.threshold_var, font=("Arial", 8), foreground="blue")
         self.threshold_label.pack()
-        res_group.bind("<Configure>", lambda e: self.threshold_label.configure(wraplength=max(200, e.width - 20)))
+        link_buttons = ttk.Frame(res_group)
+        link_buttons.pack(pady=(4, 0))
+        self.share_button = ttk.Button(link_buttons, text="Share my setup", width=16, command=self.share_setup)
+        self.share_button.pack(side=tk.LEFT, padx=3)
+        ttk.Button(link_buttons, text="Open link", width=16, command=self.open_link).pack(side=tk.LEFT, padx=3)
+        res_group.bind("<Configure>", self.wrap_result_texts)
 
         # --- Bottom Section: Animals Grid ---
         animals_group = ttk.LabelFrame(parent, text="Draft Animals", padding="5")
@@ -688,6 +774,49 @@ Each horseshoe = max(10, QL) / 2000 + WoA or BotD / 2000 + rarity x 0.03""")
             ["Trait", "Bonus", "Note"],
             [[name, f"+{bonus:g}" if bonus else "0", note] for name, bonus, note in TRAITS.values()]))
         text.configure(state="disabled")
+
+    def wrap_result_texts(self, event):
+        for label in (self.details_label, self.threshold_label):
+            label.configure(wraplength=max(200, event.width - 20))
+
+    def current_link(self) -> str:
+        creatures = [cfg for cfg in (af.get_config() for af in self.animal_frames) if cfg]
+        return ONLINE_URL + "#" + encode_setup(self.vehicle_var.get(), rarity_level(self.rarity_var.get()),
+                                               RUNE_NAMES.index(self.rune_var.get()), creatures)
+
+    def share_setup(self):
+        """Copy a link to the online version with this setup in it. Nothing is sent anywhere."""
+        self.clipboard_clear()
+        self.clipboard_append(self.current_link())
+        self.share_button.configure(text="Link copied!")
+        self.after(2000, lambda: self.share_button.configure(text="Share my setup"))
+
+    def open_link(self):
+        try:
+            copied = self.clipboard_get()
+        except tk.TclError:     # empty, or not text
+            copied = ""
+        link = simpledialog.askstring(
+            "Open link", "Paste a link made with \"Share my setup\", here or on the online version."
+            "\nIt replaces the setup you have open.",
+            initialvalue=copied.strip() if decode_setup(copied) else "", parent=self)
+        if link is None:
+            return
+        setup = decode_setup(link)
+        if setup is None:
+            messagebox.showerror("Open link", "This link does not hold a valid setup.\n"
+                                 "It may have been cut off when it was copied.", parent=self)
+            return
+        self.show_setup(*setup)
+
+    def show_setup(self, vehicle_name, rarity, rune, creatures):
+        self.vehicle_var.set(vehicle_name)
+        self.rarity_var.set(RARITY_NAMES[rarity])
+        self.rune_var.set(RUNE_NAMES[rune])
+        self.update_result()    # makes the right number of animal slots available
+        for i, af in enumerate(self.animal_frames):
+            af.set_config(creatures[i] if i < len(creatures) else None)
+        self.update_result()
 
     def update_result(self, *args):
         try:
