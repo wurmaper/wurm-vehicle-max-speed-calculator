@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Max Speed Calculator - Wurm Online</title>
+<meta name="description" content="Works out the top speed of a hitched vehicle in Wurm Online: animals, traits, horseshoes, runes and rarity.">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<main>
+    <header>
+        <h1>Wurm Max Speed Calculator</h1>
+        <p>Top speed of a hitched vehicle in Wurm Online, on flat ground with well fed, healthy animals.</p>
+    </header>
+    <noscript><p>This calculator needs JavaScript.</p></noscript>
+    <div class="top">
+        <section class="panel" aria-label="Vehicle">
+            <h2>Vehicle</h2>
+            <label>Type <select id="vehicle"></select></label>
+            <label>Rarity <select id="rarity"></select></label>
+            <label>Rune (vehicle speed) <select id="rune"></select></label>
+        </section>
+        <section class="panel result" aria-live="polite" aria-label="Result">
+            <h2>Result</h2>
+            <p id="speed"></p>
+            <p id="details"></p>
+            <p id="next"></p>
+        </section>
+    </div>
+    <section aria-label="Draft animals">
+        <h2>Draft animals</h2>
+        <div id="animals"></div>
+        <p class="hint">Hold Alt over a horseshoe in game to see its QL to four decimals. Both 91.83 and 91,83 work.</p>
+    </section>
+    <details>
+        <summary>Formulas and values</summary>
+        <div id="formulas"></div>
+    </details>
+    <footer>
+        <a href="https://github.com/wurmaper/wurm-vehicle-max-speed-calculator">Source code and offline Windows version</a>
+        <span>AGPL-3.0</span>
+    </footer>
+</main>
+<script src="calculator.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
