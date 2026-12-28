@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Max Speed Calculator - Wurm Online</title>
 <meta name="description" content="Works out the top speed of a hitched vehicle in Wurm Online: animals, traits, horseshoes, runes and rarity.">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <main>
@@ -26,8 +26,15 @@
             <p id="speed"></p>
             <p id="details"></p>
             <p id="next"></p>
+            <button type="button" id="copy">Copy link to this setup</button>
         </section>
     </div>
+    <section class="setups" aria-label="Saved setups">
+        <h2>Saved setups</h2>
+        <div id="saved"></div>
+        <button type="button" id="more" hidden>Add more slots</button>
+        <p class="hint">Saved in this browser only. To open a setup elsewhere or show it to a friend, copy its link.</p>
+    </section>
     <section aria-label="Draft animals">
         <h2>Draft animals</h2>
         <div id="animals"></div>
@@ -43,6 +50,7 @@
     </footer>
 </main>
 <script src="calculator.js?v=5"></script>
-<script src="app.js?v=4"></script>
+<script src="setups.js?v=1"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

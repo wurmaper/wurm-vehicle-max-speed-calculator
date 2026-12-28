@@ -96,6 +96,18 @@
         };
     }
 
+    function writeSlot(slot, animal) {
+        slot.enabled.checked = !!animal;
+        slot.type.value = animal ? names(C.ANIMALS).indexOf(animal.name) : 0;
+        C.TRAITS.forEach(function (t) { slot.traits[t.key].checked = !!(animal && animal.traits[t.key]); });
+        slot.shoes.forEach(function (s, i) {
+            var shoe = animal && animal.shoes[i] || { ql: 0, enchant: 0, rarity: 0 };
+            s.ql.value = C.formatQl(shoe.ql);
+            s.enchant.value = shoe.enchant;
+            s.rarity.value = shoe.rarity;
+        });
+    }
+
     // Hide places the vehicle does not have, grey out shoes the animal cannot wear.
     function refreshSlot(slot, available) {
         var animal = C.ANIMALS[slot.type.value];
@@ -130,6 +142,11 @@
     }
 
     function update() {
+        showResult();
+        markCurrent();
+    }
+
+    function showResult() {
         var vehicle = C.VEHICLES[$('vehicle').value];
         slots.forEach(function (s, i) { refreshSlot(s, i < vehicle.max); });
         var animals = slots.filter(function (s) { return s.enabled.checked; }).map(readSlot);
@@ -178,6 +195,125 @@
         $('next').textContent = text;
     }
 
+    // ---- Saved setups and links ----
+
+    function currentText() {
+        return Setups.encode({
+            vehicle: C.VEHICLES[$('vehicle').value], rarity: +$('rarity').value, rune: +$('rune').value,
+            animals: slots.filter(function (s) { return s.enabled.checked; }).map(readSlot)
+        });
+    }
+
+    function show(setup) {
+        $('vehicle').value = C.VEHICLES.indexOf(setup.vehicle);
+        $('rarity').value = setup.rarity;
+        $('rune').value = setup.rune;
+        slots.forEach(function (s, i) { writeSlot(s, setup.animals[i]); });
+        update();
+    }
+
+    function speedText(setup) {
+        function at(offset) {
+            return C.maxSpeed(setup.vehicle, setup.animals, setup.rarity, C.RUNES[setup.rune][1], offset).kmh.toFixed(2);
+        }
+        return (at(0) === at(0.999999) ? at(0) : at(0) + ' – ' + at(0.999999)) + ' km/h';
+    }
+
+    function button(text, onclick) { return el('button', { type: 'button', textContent: text, onclick: onclick }); }
+
+    function store(edit) {
+        if (!Setups.change(edit)) { alert('This browser does not let the page save anything. Use "Copy link" instead.'); }
+        renderSaved();
+    }
+
+    function savedCard(slot, index) {
+        function save() {
+            store(function (list) { list[index] = { name: slot ? slot.name : '', setup: currentText() }; });
+        }
+        if (!slot) {
+            return el('div', { className: 'saved empty' }, [
+                el('span', { textContent: 'Slot ' + (index + 1) + ' is empty' }), button('Save current setup', save)
+            ]);
+        }
+        var setup = Setups.decode(slot.setup), automatic = Setups.describe(setup);
+        var name = el('input', { type: 'text', maxLength: 60, value: slot.name || automatic, title: 'Click to rename' });
+        name.setAttribute('aria-label', 'Name of setup ' + (index + 1));
+        name.addEventListener('keydown', function (e) { if (e.key === 'Enter') { name.blur(); } });
+        // No rendering here: it would replace the button whose click has just ended the typing.
+        name.addEventListener('change', function () {
+            var text = name.value.trim();
+            slot.name = text === automatic ? '' : text;
+            name.value = slot.name || automatic;
+            Setups.change(function (list) { if (list[index]) { list[index].name = slot.name; } });
+        });
+        var card = el('div', { className: 'saved' }, [
+            name,
+            el('strong', { textContent: speedText(setup) }),
+            el('div', {}, [
+                button('Load', function () {
+                    if (unsaved() && !confirm('The setup you have open is not saved. Load "' + name.value + '" anyway?')) { return; }
+                    forgetLink();
+                    show(setup);
+                }),
+                button('Overwrite', function () {
+                    if (confirm('Replace "' + name.value + '" with the setup you have open?')) { save(); }
+                }),
+                button('Delete', function () {
+                    if (confirm('Delete "' + name.value + '"?')) { store(function (list) { list[index] = null; }); }
+                })
+            ])
+        ]);
+        card.dataset.setup = Setups.encode(setup);
+        return card;
+    }
+
+    function renderSaved() {
+        var list = Setups.read();
+        $('saved').replaceChildren.apply($('saved'), list.map(savedCard));
+        $('more').hidden = list.indexOf(null) >= 0;
+        markCurrent();
+    }
+
+    // Outline the saved setup that is open right now.
+    function markCurrent() {
+        var text = currentText();
+        document.querySelectorAll('.saved').forEach(function (card) { card.classList.toggle('current', card.dataset.setup === text); });
+    }
+
+    function unsaved() {
+        var text = currentText();
+        return text !== startText && text !== linkText && !document.querySelector('.saved.current');
+    }
+
+    function copyLink() {
+        var link = location.href.split('#')[0] + '#' + currentText();
+        function done() {
+            $('copy').textContent = 'Link copied';
+            setTimeout(function () { $('copy').textContent = 'Copy link to this setup'; }, 2000);
+        }
+        function byHand() { prompt('Copy this link:', link); }
+        if (navigator.clipboard) { navigator.clipboard.writeText(link).then(done, byHand); } else { byHand(); }
+    }
+
+    function openLink() {
+        var text = location.hash.slice(1);
+        if (!text) { return; }
+        try { text = decodeURIComponent(text); } catch (e) { /* the check below reports it */ }
+        var setup = Setups.decode(text);
+        if (!setup) {
+            forgetLink();
+            alert('This link does not hold a valid setup. It may have been cut off when it was copied.');
+            return;
+        }
+        show(setup);
+        linkText = currentText();
+    }
+
+    // Once the setup differs from the link, the address must not keep promising the old one.
+    function forgetLink() {
+        if (location.hash) { history.replaceState(null, '', location.pathname + location.search); }
+    }
+
     // ---- Formulas, built from the values the calculator uses ----
 
     function table(header, rows) {
@@ -222,7 +358,18 @@
     var slots = [0, 1, 2, 3].map(createSlot);
     slots.forEach(function (s) { $('animals').append(s.box); });
     fillFormulas();
-    document.addEventListener('input', update);
-    document.addEventListener('change', update);
+    function edited() {
+        update();
+        if (linkText && currentText() !== linkText) { forgetLink(); }
+    }
+    document.addEventListener('input', edited);
+    document.addEventListener('change', edited);
     update();
+    var startText = currentText(), linkText = '';
+    renderSaved();
+    openLink();
+    $('copy').addEventListener('click', copyLink);
+    $('more').addEventListener('click', function () { store(function (list) { list.push(null, null, null); }); });
+    window.addEventListener('hashchange', openLink);
+    window.addEventListener('storage', function (e) { if (e.key === Setups.STORAGE_KEY || e.key === null) { renderSaved(); } });
 })();
