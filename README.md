@@ -2,7 +2,10 @@
 
 Works out the top speed of a hitched vehicle in the sandbox game **Wurm Online** — cart,
 wagon, chariot and the rest — and shows it both in km/h and in the steps the client
-actually displays. Distributed as a single Windows `.exe`.
+actually displays.
+
+**[Use it online](https://wurmaper.github.io/wurm-vehicle-max-speed-calculator/)**, on a computer or a phone, or
+download the Windows `.exe` below to have it offline.
 
 Guessing whether a second horseshoe set or a better animal is worth the effort means
 doing the hitch formula by hand. This does it for you, including the point where the
@@ -13,15 +16,16 @@ client's own speed cap makes further upgrades pointless.
 - **Vehicles:** large cart, wagon, ship/creature transporter and sturdy chariot, each with
   its own base speed and number of hitch slots.
 - **Draught animals:** horses, hell horses, bison, unicorns, brown and black bears, cows,
-  bulls, donkeys and mules, configured one by one.
+  bulls, donkeys, mules, trolls (dominated or zombie) and crocodiles, configured one by one.
+  Troll and crocodile strengths are still to be verified in game.
 - **Traits** that actually affect speed, set per animal.
 - **Horseshoes** per animal: metal, quality, rarity and speed enchant power (WoA and BotD
   both count the same).
 - **Rarity and speed runes** on the vehicle.
 - **Next threshold:** how much quality or enchant power is still needed for one more step,
   and whether that step is reachable at all before the client cap at 56.16 km/h.
-- **Settings tab:** animal strengths and trait bonuses are editable and saved to
-  `calculator_config.json`, so you can correct them yourself if the game changes.
+- **Formulas tab:** the formulas behind the result, with every vehicle, animal and trait
+  value the calculator uses.
 
 ## Planned
 
@@ -41,9 +45,8 @@ is not code-signed: **More info → Run anyway**.
 ## Updating
 
 Double-click `Update.exe`. It asks GitHub whether a newer release exists and, if so,
-downloads it and replaces the files in the folder. Your settings in
-`calculator_config.json` are kept, and nothing in the folder is ever deleted, so
-anything else you keep next to the calculator survives too. Close the calculator
+downloads it and replaces the files in the folder. Nothing in the folder is ever
+deleted, so anything else you keep next to the calculator survives. Close the calculator
 before updating; the updater says so if you forget.
 
 `Update.exe` is the only part that touches the internet, and only while it runs. The

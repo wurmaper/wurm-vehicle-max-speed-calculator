@@ -2,19 +2,10 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from dataclasses import dataclass
 from typing import List, Optional
-import json
-import copy
 import os
 import sys
 
-APP_VERSION = "1.1.0"
-
-# Where the exe or the script actually lives. The config has to be read and written
-# next to it, not in whatever directory the program happened to be launched from.
-if getattr(sys, "frozen", False):
-    APP_DIR = os.path.dirname(sys.executable)
-else:
-    APP_DIR = os.path.dirname(os.path.abspath(__file__))
+APP_VERSION = "1.2.0"
 
 # A windowed build has no console attached: sys.stdout and sys.stderr are None there,
 # and the first print() would take the whole program down with an AttributeError.
@@ -49,6 +40,38 @@ def rarity_level(name: str) -> int:
             return max(0, min(3, int(float(name))))
         except (ValueError, TypeError):
             return 0
+
+# --- Game values (fixed; shown read-only in the Formulas tab) ---
+
+# Body Strength per species: (value, note shown in the Formulas tab)
+ANIMALS = {
+    "Horse": (25.0, ""),
+    "Bison": (25.0, "extra bonus on wagons"),
+    "Hell Horse": (35.0, ""),
+    "Troll": (40.0, "to verify: value from WU"),
+    "Crocodile": (35.0, "to verify: value from WU"),
+    "Unicorn": (30.0, ""),
+    "Brown Bear": (30.0, ""),
+    "Black Bear": (26.0, ""),
+    "Cow": (20.0, ""),
+    "Bull": (25.0, ""),
+    "Donkey": (25.0, "measured in game"),   # 2026-12-19: BS in [24.9955, 25.0053)
+    "Mule": (30.0, "measured in game"),     # 2026-12-19: BS in [29.887, 30.094)
+}
+ANIMAL_STRENGTH = {name: strength for name, (strength, _) in ANIMALS.items()}
+
+# Added to an animal's MountSpeedMod: (name, value, note shown in the Formulas tab).
+# Measured in game 2026-12-19 (16 runs on Hell Horses), "stronger" and "nimble" 2026-12-20.
+TRAITS = {
+    "color": ("Ebony black / Molten", 0.025, "colour"),
+    "stronger": ("Stronger than normal", 0.2, "rare trait"),                  # STRONGER bit 41
+    "nimble": ("More nimble", 0.0, "rare; slope limit 40 -> 43 if every animal has it"),  # MAXSLOPE bit 42
+    "strong_legs_new": ("Strong legs", 0.15, ""),                             # EXTRA_CARRY bit 48
+    "strong_body": ("Strong body", 0.15, ""),                                 # STRONG bit 3
+    "carry_more": ("Carry more", 0.25, "the strongest Draft trait"),          # PACK bit 5
+    "easy_on_gear": ("Easy on gear", 0.0, "no effect on max speed"),          # EASY_GEAR bit 50
+}
+TRAIT_BONUSES = {key: bonus for key, (_, bonus, _) in TRAITS.items()}
 
 # --- Data Models ---
 
@@ -105,7 +128,7 @@ class SpeedCalculator:
         # We assume optimal condition for "Max Speed" calculation
         mod = 0.9
         
-        # Traits - read bonuses from settings
+        # Traits
         if creature.trait_color: mod += trait_bonuses.get("color", 0.025)
         if creature.trait_stronger: mod += trait_bonuses.get("stronger", 0.0)
         if creature.trait_nimble: mod += trait_bonuses.get("nimble", 0.0)
@@ -239,20 +262,20 @@ class AnimalFrame(ttk.LabelFrame):
         self.toggle_cb = ttk.Checkbutton(parent, text=f"Animal {index+1}", variable=self.enabled_var, command=self.notify_change)
         
         super().__init__(parent, labelwidget=self.toggle_cb, padding="5")
-        self.app = app  # Reference to main app for settings access
+        self.app = app  # Reference to main app
         self.available = True  # False when the vehicle has fewer hitch slots than this one
         
         # Row 0: Type, Strength
         ttk.Label(self, text="Type:").grid(row=0, column=0, sticky=tk.W)
         self.type_var = tk.StringVar(value="Horse")
         self.type_combo = ttk.Combobox(self, textvariable=self.type_var, 
-                                       values=list(app.settings["animal_strength"].keys()), 
+                                       values=list(ANIMAL_STRENGTH.keys()), 
                                        width=10, state="readonly")
         self.type_combo.grid(row=0, column=1, padx=5)
         self.type_combo.bind("<<ComboboxSelected>>", self.on_type_change)
         
         # Strength (Hidden from UI per user request, tracked internally)
-        self.strength_var = tk.DoubleVar(value=app.settings["animal_strength"]["Horse"])
+        self.strength_var = tk.DoubleVar(value=ANIMAL_STRENGTH["Horse"])
 
         # Row 1: Traits (Official version traits only)
         t_frame = ttk.Frame(self)
@@ -375,21 +398,19 @@ class AnimalFrame(ttk.LabelFrame):
     def apply_trait_states(self):
         """Grey out traits worth 0.0, since ticking them cannot change the answer.
 
-        Driven by the configured bonuses rather than a fixed list, so editing a value in
-        Settings immediately enables or disables the matching checkbox.
+        Driven by TRAIT_BONUSES rather than a separate list.
 
         The ones that do nothing carry a long explanatory label, so they are laid out on
         rows of their own. Putting them in the four-column grid pushed the trait after
         them off the edge of the frame, where it could not be ticked at all.
         """
-        bonuses = self.app.settings.get("trait_bonuses", {})
         widgets = getattr(self, "trait_widgets", None)
         if not widgets:
             return
 
         live, dead = [], []
         for key, cb in widgets.items():
-            is_dead = float(bonuses.get(key, 0.0)) == 0.0
+            is_dead = TRAIT_BONUSES[key] == 0.0
             cb.configure(text=self.trait_base_labels[key]
                          + (" - no effect on max speed" if is_dead else ""))
             if is_dead:
@@ -427,8 +448,8 @@ class AnimalFrame(ttk.LabelFrame):
 
     def on_type_change(self, event):
         t = self.type_var.get()
-        if t in self.app.settings["animal_strength"]:
-            self.strength_var.set(self.app.settings["animal_strength"][t])
+        if t in ANIMAL_STRENGTH:
+            self.strength_var.set(ANIMAL_STRENGTH[t])
         self.apply_shoe_state()
         self.notify_change()
 
@@ -462,46 +483,12 @@ class AnimalFrame(ttk.LabelFrame):
         )
 
 class CalculatorApp(tk.Tk):
-    CONFIG_FILE = os.path.join(APP_DIR, "calculator_config.json")
-    
     def __init__(self):
         super().__init__()
         self.title(f"Wurm Max Speed Calculator {APP_VERSION}")
         
         self.calculator = SpeedCalculator()
         self.animal_frames = []
-        
-        # Settings dictionary - user-editable parameters
-        # Default values
-        self.default_settings = {
-            "animal_strength": {
-                "Horse": 25.0,
-                "Bison": 25.0,
-                "Hell Horse": 35.0,
-                "Unicorn": 30.0,
-                "Brown Bear": 30.0,
-                "Black Bear": 26.0,
-                "Cow": 20.0,
-                "Bull": 25.0,
-                "Donkey": 25.0,   # measured 2026-12-19: 18 steps on a chariot => 24.24 <= BS < 25.59
-                "Mule": 30.0    # measured 2026-12-19: BS in [29.887, 30.094) from enchant-free runs
-            },
-            "trait_bonuses": {
-                # Measured in game 2026-12-19 (16 runs on Hell Horses)
-                "color": 0.025,       # Ebony Black / Molten - same value as on the old server
-                "stronger": 0.2,      # RARE - STRONGER bit 41, measured 2026-12-20 on Peppergallant
-                "nimble": 0.0,        # RARE - MAXSLOPE bit 42. Measured 2026-12-20: no effect on max speed;
-                                      # it raises the slope limit 40 -> 43 instead, and only when every
-                                      # animal on the vehicle carries the trait
-                "strong_legs_new": 0.15,   # EXTRA_CARRY bit 48 "It has strong legs"
-                "strong_body": 0.15,       # STRONG bit 3
-                "carry_more": 0.25,        # PACK bit 5 - the strongest Draft trait
-                "easy_on_gear": 0.0        # EASY_GEAR bit 50 - no effect on max speed
-            }
-        }
-        
-        # Load settings from file or use defaults
-        self.settings = self.load_settings()
         
         self.setup_gui()
         self.update_result()
@@ -521,34 +508,6 @@ class CalculatorApp(tk.Tk):
         self.minsize(w, h)
         self.geometry(f"{w}x{h}")
     
-    def load_settings(self):
-        """Load settings from JSON file, or return defaults if file doesn't exist"""
-        if os.path.exists(self.CONFIG_FILE):
-            try:
-                with open(self.CONFIG_FILE, 'r') as f:
-                    loaded = json.load(f)
-                    # Merge with defaults to ensure all keys exist (in case new settings were added)
-                    settings = self.default_settings.copy()
-                    settings["animal_strength"].update(loaded.get("animal_strength", {}))
-                    settings["trait_bonuses"].update(loaded.get("trait_bonuses", {}))
-                    print(f"[OK] Loaded settings from {self.CONFIG_FILE}")
-                    return settings
-            except Exception as e:
-                print(f"[WARN] Error loading config: {e}, using defaults")
-                return self.default_settings.copy()
-        else:
-            print(f"[INFO] Config file not found, using defaults")
-            return self.default_settings.copy()
-    
-    def save_settings(self):
-        """Save current settings to JSON file"""
-        try:
-            with open(self.CONFIG_FILE, 'w') as f:
-                json.dump(self.settings, f, indent=2)
-            print(f"[OK] Settings saved to {self.CONFIG_FILE}")
-        except Exception as e:
-            print(f"[WARN] Error saving config: {e}")
-
     def setup_gui(self):        
         # Main notebook with tabs
         notebook = ttk.Notebook(self)
@@ -558,13 +517,13 @@ class CalculatorApp(tk.Tk):
         calc_frame = ttk.Frame(notebook, padding="10")
         notebook.add(calc_frame, text="Calculator")
         
-        # Tab 2: Settings
-        settings_frame = ttk.Frame(notebook, padding="10")
-        notebook.add(settings_frame, text="Settings")
+        # Tab 2: Formulas
+        formulas_frame = ttk.Frame(notebook, padding="10")
+        notebook.add(formulas_frame, text="Formulas")
         
         # Populate the tabs
         self.setup_calculator_tab(calc_frame)
-        self.setup_settings_tab(settings_frame)
+        self.setup_formulas_tab(formulas_frame)
     
     def setup_calculator_tab(self, parent):
 
@@ -632,116 +591,57 @@ class CalculatorApp(tk.Tk):
         animals_group.rowconfigure(0, weight=1)
         animals_group.rowconfigure(1, weight=1)
     
-    def setup_settings_tab(self, parent):
-        """Settings tab - edit every parameter"""
-        
-        # Scrollable frame
-        canvas = tk.Canvas(parent)
-        scrollbar = ttk.Scrollbar(parent, orient="vertical", command=canvas.yview)
-        scrollable_frame = ttk.Frame(canvas)
-        
-        scrollable_frame.bind(
-            "<Configure>",
-            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
-        )
-        
-        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
-        canvas.configure(yscrollcommand=scrollbar.set)
-        
-        canvas.pack(side="left", fill="both", expand=True)
+    def setup_formulas_tab(self, parent):
+        """Read-only reference. The tables are built from the constants the calculator uses."""
+        text = tk.Text(parent, width=1, height=1, wrap="word", font=("Consolas", 10),
+                       padx=10, pady=10, relief="flat")
+        scrollbar = ttk.Scrollbar(parent, orient="vertical", command=text.yview)
+        text.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side="right", fill="y")
-        
-        # Sekcja 1: Animal Strength
-        strength_group = ttk.LabelFrame(scrollable_frame, text="Animal Strength (Default Values)", padding="10")
-        strength_group.pack(fill=tk.X, padx=10, pady=10)
-        
-        ttk.Label(strength_group, text="Animal", font=("Arial", 9, "bold")).grid(row=0, column=0, padx=5, pady=2, sticky=tk.W)
-        ttk.Label(strength_group, text="Strength", font=("Arial", 9, "bold")).grid(row=0, column=1, padx=5, pady=2)
-        
-        self.strength_entries = {}
-        row = 1
-        for animal, strength in self.settings["animal_strength"].items():
-            ttk.Label(strength_group, text=animal).grid(row=row, column=0, padx=5, pady=2, sticky=tk.W)
-            
-            var = tk.DoubleVar(value=strength)
-            entry = ttk.Entry(strength_group, textvariable=var, width=10)
-            entry.grid(row=row, column=1, padx=5, pady=2)
-            
-            # Update settings dict when changed
-            var.trace_add("write", lambda *args, a=animal, v=var: self.update_strength_setting(a, v))
-            self.strength_entries[animal] = var
-            row += 1
-        
-        # Sekcja 2: Trait Speed Bonuses
-        trait_group = ttk.LabelFrame(scrollable_frame, text="Trait Speed Bonuses", padding="10")
-        trait_group.pack(fill=tk.X, padx=10, pady=10)
-        
-        ttk.Label(trait_group, text="Trait", font=("Arial", 9, "bold")).grid(row=0, column=0, padx=5, pady=2, sticky=tk.W)
-        ttk.Label(trait_group, text="Bonus", font=("Arial", 9, "bold")).grid(row=0, column=1, padx=5, pady=2)
-        ttk.Label(trait_group, text="Description", font=("Arial", 9, "bold")).grid(row=0, column=2, padx=5, pady=2, sticky=tk.W)
-        
-        trait_labels = {
-            "color": ("Ebony Black / Molten", "Still active in official!"),
-            "stronger": ("Stronger than normal", "RARE - STRONGER bit 41. +0.2, the second best Draft trait, and it costs 0 points"),
-            "nimble": ("More nimble", "RARE - MAXSLOPE bit 42. No increase in max speed (measured 2026-12-20). Raises the slope limit 40 -> 43, but only if EVERY animal on the vehicle has it"),
-            "strong_legs_new": ("Strong legs", "EXTRA_CARRY bit 48. Measured +0.15"),
-            "strong_body": ("Strong body", "STRONG bit 3. Measured +0.15"),
-            "carry_more": ("Carry more", "PACK bit 5. Measured +0.25, the strongest Draft trait"),
-            "easy_on_gear": ("Easy on gear", "EASY_GEAR bit 50. Measured 2026-12-19: no increase in max speed. Probably equipment wear only")
-        }
-        
-        self.trait_entries = {}
-        row = 1
-        for trait_key, (label, desc) in trait_labels.items():
-            ttk.Label(trait_group, text=label).grid(row=row, column=0, padx=5, pady=2, sticky=tk.W)
-            
-            var = tk.DoubleVar(value=self.settings["trait_bonuses"][trait_key])
-            entry = ttk.Entry(trait_group, textvariable=var, width=10)
-            entry.grid(row=row, column=1, padx=5, pady=2)
-            
-            ttk.Label(trait_group, text=desc, foreground="gray").grid(row=row, column=2, padx=5, pady=2, sticky=tk.W)
-            
-            # Update settings dict when changed
-            var.trace_add("write", lambda *args, t=trait_key, v=var: self.update_trait_setting(t, v))
-            self.trait_entries[trait_key] = var
-            row += 1
-        
-        # Reset button
-        reset_btn = ttk.Button(scrollable_frame, text="Reset to Defaults", command=self.reset_settings)
-        reset_btn.pack(pady=10)
-    
-    def update_strength_setting(self, animal, var):
-        """Update animal strength in settings dict"""
-        try:
-            self.settings["animal_strength"][animal] = var.get()
-            self.save_settings()  # Auto-save
-        except tk.TclError:
-            pass
-    
-    def update_trait_setting(self, trait, var):
-        """Update trait bonus in settings dict"""
-        try:
-            self.settings["trait_bonuses"][trait] = var.get()
-            self.save_settings()  # Auto-save
-            for af in self.animal_frames:
-                af.apply_trait_states()
-            self.update_result()
-        except tk.TclError:
-            pass
-    
-    def reset_settings(self):
-        """Reset all settings to defaults"""
-        # Single source of truth: the measured defaults defined in __init__.
-        defaults = copy.deepcopy(self.default_settings)
-        
-        for animal, strength in defaults["animal_strength"].items():
-            self.strength_entries[animal].set(strength)
-        
-        for trait, bonus in defaults["trait_bonuses"].items():
-            self.trait_entries[trait].set(bonus)
-        
-        self.save_settings()  # Save after reset
+        text.pack(side="left", fill="both", expand=True)
+        text.tag_configure("h", font=("Arial", 11, "bold"), spacing1=12, spacing3=4)
 
+        def section(title, body):
+            text.insert("end", title + "\n", "h")
+            text.insert("end", body.strip("\n") + "\n")
+
+        def table(header, rows):
+            rows = [header] + [[str(c) for c in r] for r in rows]
+            widths = [max(len(r[i]) for r in rows) for i in range(len(header))]
+            lines = ["  ".join(c.ljust(w) for c, w in zip(r, widths)).rstrip() for r in rows]
+            lines.insert(1, "  ".join("-" * w for w in widths))
+            return "\n".join(lines)
+
+        section("Speed", f"""
+Raw   = (10 x FinalStrength x VehicleBase + BisonBonus) x (1 + Rune)
+Steps = Raw rounded down, at most 127
+km/h  = Steps x 0.72, counting at most {CLIENT_MAX_STEPS} steps ({CLIENT_MAX_STEPS * 0.72:.2f} km/h, client limit)
+
+Rune       = 0.05, 0.075 or 0.10
+BisonBonus = number of bison x VehicleBase (wagon only)""")
+        section("Pulling strength", """
+FinalStrength = VehicleRarity x 0.1 + sum over animals of
+                AnimalStrength / (HitchSlots x 10) x MountSpeedMod
+
+HitchSlots is the number of places on the vehicle, not of animals hitched.
+Rarity: none 0, rare 1, supreme 2, fantastic 3.""")
+        section("MountSpeedMod (per animal)", """
+MountSpeedMod = 0.9 + traits + horseshoes
+
+0.9 is a well fed, healthy animal, which this calculator assumes.
+Each horseshoe = max(10, QL) / 2000 + WoA or BotD / 2000 + rarity x 0.03""")
+        section("Vehicles", table(
+            ["Vehicle", "Base", "Hitch slots", "Min. animals"],
+            [[v.name, f"{v.base_speed:.3f}", v.max_animals, v.min_animals]
+             for v in self.calculator.vehicles.values()]))
+        section("Animals", table(
+            ["Animal", "Strength", "Horseshoes", "Note"],
+            [[name, f"{strength:g}", "yes" if can_wear_shoes(name) else "no", note]
+             for name, (strength, note) in ANIMALS.items()]))
+        section("Traits", table(
+            ["Trait", "Bonus", "Note"],
+            [[name, f"+{bonus:g}" if bonus else "0", note] for name, bonus, note in TRAITS.values()]))
+        text.configure(state="disabled")
 
     def update_result(self, *args):
         try:
@@ -775,7 +675,7 @@ class CalculatorApp(tk.Tk):
             
             if vehicle:
                 raw_speed, steps, quantized_speed = self.calculator.calculate_max_speed(
-                    vehicle, creatures, rarity, rune_bonus, self.settings["trait_bonuses"]
+                    vehicle, creatures, rarity, rune_bonus, TRAIT_BONUSES
                 )
                 max_animals = vehicle.max_animals
 
@@ -785,13 +685,13 @@ class CalculatorApp(tk.Tk):
                 quant_exp = quantized_speed
                 if self.calculator.has_enchanted_shoes(creatures):
                     raw_hi, steps_hi, quant_hi = self.calculator.calculate_max_speed(
-                        vehicle, creatures, rarity, rune_bonus, self.settings["trait_bonuses"],
+                        vehicle, creatures, rarity, rune_bonus, TRAIT_BONUSES,
                         enchant_offset=0.999999
                     )
                     # Each hidden fraction is somewhere in [0, 1), so +0.5 per shoe is the
                     # expected case; the ends of the range need every shoe to land at an extreme.
                     _, _, quant_exp = self.calculator.calculate_max_speed(
-                        vehicle, creatures, rarity, rune_bonus, self.settings["trait_bonuses"],
+                        vehicle, creatures, rarity, rune_bonus, TRAIT_BONUSES,
                         enchant_offset=0.5
                     )
 

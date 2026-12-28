@@ -2,9 +2,8 @@
 updater.py - Wurm Max Speed Calculator standalone updater (builds into Update.exe).
 
 Checks GitHub Releases for a newer version, downloads it and replaces the
-installation files. Your settings survive: calculator_config.json is never
-overwritten, and extra files in the folder are never deleted. Finally offers
-to start the calculator.
+installation files. Extra files in the folder are never deleted. Finally
+offers to start the calculator.
 
 Copyright (C) 2026 wurmaper
 Licensed under the GNU Affero General Public License v3.0
@@ -25,10 +24,6 @@ API_LATEST = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 APP_EXE = "WurmMaxSpeedCalculator.exe"
 SELF_EXE = "Update.exe"
 VERSION_FILE = "version.txt"
-# User data: the Settings tab writes animal strengths and trait bonuses here,
-# so an update must never throw those away. The program merges its own defaults
-# with this file at startup, so new animals or traits still appear.
-PRESERVE_FILES = {"calculator_config.json"}
 
 
 def app_dir():
@@ -132,8 +127,6 @@ def apply_update(base, new_root):
         rel_dir = os.path.relpath(dirpath, new_root)
         for fn in filenames:
             rel = fn if rel_dir == "." else os.path.join(rel_dir, fn)
-            if rel in PRESERVE_FILES:
-                continue
             src = os.path.join(dirpath, fn)
             dst = os.path.join(base, rel)
             os.makedirs(os.path.dirname(dst) or base, exist_ok=True)
@@ -195,7 +188,7 @@ def main():
             zf.extractall(extract_dir)
         new_root = find_payload_root(extract_dir)
 
-        print("  Installing (your settings are preserved)...")
+        print("  Installing...")
         failed = apply_update(base, new_root)
         if failed:
             print()

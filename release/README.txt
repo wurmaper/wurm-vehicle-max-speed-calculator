@@ -15,8 +15,7 @@ HOW TO RUN
 
 UPDATING
     Double-click Update.exe. It asks GitHub whether a newer release exists
-    and, if so, downloads it and replaces the files in this folder. Your
-    settings in calculator_config.json are kept as they are, and nothing in
+    and, if so, downloads it and replaces the files in this folder. Nothing in
     this folder is ever deleted. Close the calculator before updating.
 
     Update.exe is the only part that uses the internet, and only while it
@@ -25,8 +24,6 @@ UPDATING
 FILES
     WurmMaxSpeedCalculator.exe   the program
     Update.exe                   downloads and installs newer releases
-    calculator_config.json       animal strengths and trait bonuses; the
-                                 Settings tab writes your changes back here
     version.txt                  which version this folder holds; Update.exe
                                  compares it against the latest release
     LICENSE                      GNU Affero General Public License v3
